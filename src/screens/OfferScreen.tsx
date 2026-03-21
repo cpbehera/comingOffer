@@ -50,7 +50,6 @@ const OfferScreen = () => {
     const navigation = useNavigation();
     const { shopId, shopName, latitude, longitude, language } =
         route.params as RouteParams;
-    const [selectedOffer, setSelectedOffer] = useState<number | null>(null);
     const [offers, setOffers] = useState<Offer[]>([]);
     const [loading, setLoading] = useState(true);
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -182,6 +181,36 @@ const OfferScreen = () => {
         // Show feedback
     };
 
+    const isExpiringSoon = (expiryDate?: string) => {
+        if (!expiryDate) return false;
+
+        const today = new Date();
+        const expiry = new Date(expiryDate);
+
+        const diffTime = expiry.getTime() - today.getTime();
+        const diffDays = diffTime / (1000 * 60 * 60 * 24);
+
+        return diffDays <= 2 && diffDays >= 0;
+    };
+
+    const formatDateTime = (dateStr?: string) => {
+        if (!dateStr) return "";
+
+        const date = new Date(dateStr);
+
+        const day = date.getDate();
+        const month = date.toLocaleString('en-IN', { month: 'short' });
+        const year = date.getFullYear();
+
+        let hours = date.getHours();
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+
+        return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`;
+    };
+
     const renderOfferCard = (offer: Offer) => (
         <TouchableOpacity
             key={offer.id}
@@ -195,6 +224,11 @@ const OfferScreen = () => {
                     transform: [{ translateY: slideAnim }]
                 }
             ]}>
+                {isExpiringSoon(offer.expiry_date) && (
+                    <View style={styles.expiringBadge}>
+                        <Text style={styles.expiringText}>⚡ Expiring Soon</Text>
+                    </View>
+                )}
                 <Image source={{ uri: offer.image }} style={styles.offerImage} />
 
                 <LinearGradient
@@ -249,46 +283,10 @@ const OfferScreen = () => {
                         <View style={styles.validityContainer}>
                             <Icon name="clock-outline" size={14} color="#B4A67C" />
                             <Text style={styles.validityText}>
-                                {t.validTill} {offer.expiry_date}
+                                {t.validTill} {formatDateTime(offer.expiry_date)}
                             </Text>
                         </View>
-
-                        {selectedOffer === offer.id && (
-                            <Animated.View style={styles.codeContainer}>
-                                <View style={styles.codeWrapper}>
-                                    <Text style={styles.codeLabel}>{t.promoCode}</Text>
-                                    <View style={styles.codeRow}>
-                                        <Text style={styles.codeText}>{offer.code || "NO CODE"}</Text>
-                                        <TouchableOpacity
-                                            style={styles.copyButton}
-                                            onPress={() => handleCopyCode(offer.code || "")}
-                                        >
-                                            <Icon name="content-copy" size={16} color="#B4A67C" />
-                                        </TouchableOpacity>
-                                    </View>
-                                </View>
-
-                                <TouchableOpacity style={styles.useButton}>
-                                    <LinearGradient
-                                        colors={['#B4A67C', '#9A8B66']}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 0 }}
-                                        style={styles.useGradient}
-                                    >
-                                        <Text style={styles.useButtonText}>{t.applyOffer}</Text>
-                                        <Icon name="arrow-right" size={16} color="#fff" />
-                                    </LinearGradient>
-                                </TouchableOpacity>
-                            </Animated.View>
-                        )}
                     </View>
-
-                    {selectedOffer !== offer.id && (
-                        <TouchableOpacity style={styles.showCodeButton}>
-                            <Text style={styles.showCodeText}>{t.tapToShowCode}</Text>
-                            <Icon name="chevron-down" size={16} color="#B4A67C" />
-                        </TouchableOpacity>
-                    )}
                 </View>
             </Animated.View>
         </TouchableOpacity>
@@ -362,7 +360,16 @@ const OfferScreen = () => {
                     </TouchableOpacity>
                 </View>
 
-                {offers.map(renderOfferCard)}
+                {offers
+                    .filter((offer) => {
+                        if (!offer.expiry_date) return true;
+
+                        const today = new Date();
+                        const expiry = new Date(offer.expiry_date);
+
+                        return expiry >= today;
+                    })
+                    .map(renderOfferCard)}
 
                 {/* Info Card */}
                 <LinearGradient
@@ -493,6 +500,22 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 8,
         elevation: 5,
+    },
+    expiringBadge: {
+        position: 'absolute',
+        bottom: 10,
+        right: 10,
+        backgroundColor: '#ff3b30',
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        zIndex: 2
+    },
+
+    expiringText: {
+        color: '#fff',
+        fontSize: 10,
+        fontWeight: '700'
     },
     offerImage: {
         width: '100%',

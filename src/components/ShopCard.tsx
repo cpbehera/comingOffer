@@ -23,6 +23,9 @@ interface Shop {
   rating?: number;
   latitude?: number;
   longitude?: number;
+  opening_time?: string;
+  close_time?: string;
+  shop_phone?: string;
 }
 
 interface Props {
@@ -167,6 +170,15 @@ const ShopCard: React.FC<Props> = ({ shop, language }) => {
     console.log("User rating:", rating);
   };
 
+  const formatTime = (time?: string) => {
+    if (!time) return "N/A";
+    const [h, m] = time.split(":");
+    const hour = parseInt(h);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const formatted = hour % 12 || 12;
+    return `${formatted}:${m} ${ampm}`;
+  };
+
   return (
     <TouchableOpacity activeOpacity={0.9}>
       <View style={styles.shopCard}>
@@ -203,13 +215,26 @@ const ShopCard: React.FC<Props> = ({ shop, language }) => {
           </View>
 
           <View style={styles.addressRow}>
-            <Icon
-              name="map-marker-outline"
-              size={14}
-              color={COLORS.gold}
-            />
+            <Icon name="map-marker-outline" size={14} color={COLORS.gold} />
+
             <Text style={styles.shopAddress} numberOfLines={1}>
               {shop.address}
+            </Text>
+
+            {/* ⏰ Timing */}
+            <View style={styles.timeWrapper}>
+              <Icon name="clock-outline" size={12} color={COLORS.gold} />
+              <Text style={styles.timeText}>
+                {formatTime(shop.opening_time)} - {formatTime(shop.close_time)}
+              </Text>
+            </View>
+          </View>
+
+          {/* Phone Row */}
+          <View style={styles.infoRow}>
+            <Icon name="phone-outline" size={14} color={COLORS.gold} />
+            <Text style={styles.infoText}>
+              {shop.shop_phone || "Not available"}
             </Text>
           </View>
 
@@ -416,6 +441,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginLeft: 6,
     flex: 1,
+  },
+  timeWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 10,
+    backgroundColor: 'rgba(180,166,124,0.1)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8
+  },
+
+  timeText: {
+    fontSize: 10,
+    color: COLORS.textSecondary,
+    marginLeft: 4
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6
+  },
+
+  infoText: {
+    marginLeft: 6,
+    fontSize: 12,
+    color: COLORS.textSecondary
   },
   offerButton: {
     marginTop: 8,

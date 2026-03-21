@@ -12,6 +12,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 interface Category {
   id: number;
   category_name: string;
+  category_icon?: string;
 }
 
 interface Props {
